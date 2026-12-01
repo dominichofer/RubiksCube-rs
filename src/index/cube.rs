@@ -6,12 +6,12 @@ use super::{Twistable, TWISTER, SUBSET_INDEX};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cube {
-    c_ori: usize, // 3^7 = 2'187 (defines coset index)
-    c_prm: usize, // 8! = 40'320 (defines subset index)
-    e_ori: usize, // 2^11 = 2'048 (defines coset index)
-    x_loc_prm: LocPrm, // (12 choose 4) * 4! = 11'880 (defines subset index)
-    y_loc_prm: LocPrm, // (12 choose 4) * 4! = 11'880 (defines subset index)
-    z_loc_prm: LocPrm, // (12 choose 4) * 4! == 11'880 (loc defines coset index, prm defines subset index)
+    pub c_ori: usize, // 3^7 = 2'187 (defines coset index)
+    pub c_prm: usize, // 8! = 40'320 (defines subset index)
+    pub e_ori: usize, // 2^11 = 2'048 (defines coset index)
+    pub x_loc_prm: LocPrm, // (12 choose 4) * 4! = 11'880 (defines subset index)
+    pub y_loc_prm: LocPrm, // (12 choose 4) * 4! = 11'880 (defines subset index)
+    pub z_loc_prm: LocPrm, // (12 choose 4) * 4! == 11'880 (loc defines coset index, prm defines subset index)
 }
 
 impl Cube {
@@ -45,6 +45,24 @@ impl Cube {
             e_ori: E.ori_index(),
             x_loc_prm: E.loc_prm(Axis::X),
             y_loc_prm: E.loc_prm(Axis::Y),
+            z_loc_prm: E.loc_prm(Axis::Z),
+        }
+    }
+
+    pub fn foo_index(&self) -> usize {
+        self.x_loc_prm.index() * LocPrm::INDEX_SIZE + self.y_loc_prm.index()
+    }
+
+    pub fn from_foo_index(index: usize) -> Self {
+        assert!(index < LocPrm::INDEX_SIZE * LocPrm::INDEX_SIZE);
+        const C: Corners = Corners::solved();
+        const E: Edges = Edges::solved();
+        Self {
+            c_ori: C.ori_index(),
+            c_prm: C.prm_index(),
+            e_ori: E.ori_index(),
+            x_loc_prm: LocPrm::from_index(index / LocPrm::INDEX_SIZE),
+            y_loc_prm: LocPrm::from_index(index % LocPrm::INDEX_SIZE),
             z_loc_prm: E.loc_prm(Axis::Z),
         }
     }

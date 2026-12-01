@@ -21,6 +21,14 @@ path = "src/benchmark.rs"
 name = "create"
 path = "src/create_test_pos.rs"
 
+[[bin]]
+name = "translate_to_face_string"
+path = "src/translate_to_face_string.rs"
+
+[[bin]]
+name = "coset_solver"
+path = "src/coset_solver.rs"
+
 # [profile.release]
 # codegen-units = 1
 # lto = "fat"

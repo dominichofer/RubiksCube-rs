@@ -1,6 +1,15 @@
 use rubikscube::*;
 
 fn main() {
+    // let distance_table = DistanceTable::create(
+    //     &ALL_TWISTS,
+    //     Cube::solved(),
+    //     |c: Cube| c.foo_index(),
+    //     |i: usize| Cube::from_foo_index(i),
+    //     LocPrm::INDEX_SIZE * LocPrm::INDEX_SIZE,
+    // );
+    // distance_table.print_stats();
+
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {
         eprintln!("Usage: {} <path_to_pos_file>", args[0]);

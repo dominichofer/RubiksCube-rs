@@ -3,6 +3,19 @@ use crate::index::*;
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
+#[inline]
+fn prefetch_read_non_temporal_u8(ptr: *const u8) {
+    #[cfg(target_arch = "x86")]
+    unsafe {
+        std::arch::x86::_mm_prefetch(ptr.cast::<i8>(), std::arch::x86::_MM_HINT_NTA);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    unsafe {
+        std::arch::x86_64::_mm_prefetch(ptr.cast::<i8>(), std::arch::x86_64::_MM_HINT_NTA);
+    }
+}
+
 pub struct DistanceTable {
     table: Vec<u8>,
 }
@@ -65,7 +78,27 @@ impl DistanceTable {
     }
 
     pub fn distance(&self, index: usize) -> u8 {
-        self.table[index]
+        let value_ref = &self.table[index];
+        prefetch_read_non_temporal_u8(value_ref as *const u8);
+        *value_ref
+    }
+
+    pub fn print_stats(&self) {
+        let mut counts = vec![0; 21];
+        let mut max_distance = 0;
+        for &d in &self.table {
+            if d < counts.len() as u8 {
+                counts[d as usize] += 1;
+            }
+            else {
+                max_distance += 1;
+            }
+        }
+        println!("Distance distribution:");
+        for (i, count) in counts.iter().enumerate() {
+            println!("Distance {}: {}", i, count);
+        }
+        println!("Number of positions with distance greater than {}: {}", counts.len() - 1, max_distance);
     }
 }
 
