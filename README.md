@@ -2,35 +2,27 @@
 
 This project aims to prove that every reachable configuration of a 3×3×3 Rubik’s Cube can be solved in at most 20 moves in the half-turn metric. In this metric, every 90°, 180°, or 270° face turn counts as one move.
 
-## The geometry
+## What is a Rubik's Cube?
 
-First we define a right-handed coordinate system:
+A Rubik's Cube is a 3D combination puzzle. It was invented by Ernő Rubik. It consists of a cube made up of smaller cubes, each with colored stickers on its faces. The goal of the puzzle is to manipulate the cube so that each face is a single, uniform color.
 
-- X-axis: Left to Right
-- Y-axis: Front to Back
-- Z-axis: Down to Up
+## The structure of the cube
 
-A Rubik's Cube consists of 27 smaller cubes (called cubies) arranged in a 3×3×3 grid.
+The cube consists of 27 smaller cubes arranged in a 3×3×3 grid. We refer to these smaller cubes as **cubies**. The cubies can be classified into three types based on their location and the number of stickers they have (as internal faces have no stickers):
 
-Cubies have colored stickers on the faces exposed at the cube’s surface.
-
-- The **core cubie** is the only cubie that has no stickers. It is located at the center of the cube and is not visible from the outside.
+- The **core cubie** has no stickers. It is located at the center of the cube and is not visible from the outside.
 - The **center cubies** are the 6 cubies that have 1 sticker. They are located at the center of each face of the cube.
 - The **edge cubies** are the 12 cubies that have 2 stickers. They are located at the edges of the cube, between the center cubies.
 - The **corner cubies** are the 8 cubies that have 3 stickers. They are located at the corners of the cube, between the edge cubies.
 
-Without loss of generality we orient the cube such that its axes align with our coordinate system and the center cubies are colored as follows:
+Without loss of generality we orient the cube such that its center cubies face the following directions:
 
-- Left side is Green
-- Right side is Blue
-- Front side is Red
-- Back side is Orange
-- Up side is White
-- Down side is Yellow
-
-In the Rubik's Cube's solved state, every side of the cube is a single color.
-
-## The mechanics
+- Green faces left (L)
+- Blue faces right (R)
+- Red faces front (F)
+- Orange faces back (B)
+- White faces up (U)
+- Yellow faces down (D)
 
 The faces of the Rubik's Cube can be twisted in 90° increments around the axes of the cube. Each twist rotates a face of the cube and the cubies on that face.
 
@@ -43,59 +35,87 @@ The half-turn metric consists of 18 twists:
 - U1, U2, U3 (Up face)
 - D1, D2, D3 (Down face)
 
-where X1 is a 90° clockwise twist of the X face, X2 is a 180° twist of the X face, and X3 is a 270° clockwise twist of the X face, when viewed from outside the cube looking at the X face.
+where X1 is a 90° clockwise twist of the X face, X2 is a 180° twist of the X face, and X3 is a 270° clockwise twist of the X face. Clockwise is defined as looking at the face from the outside of the cube.
 
-## Cubie positions and orientations
+With these definitions, we observe:
 
-Because the core cubie and the 6 center cubies are fixed, every configuration of the Rubik’s Cube is completely determined by the states of the 20 movable cubies (8 corner cubies and 12 edge cubies).
+- The core cubie is fixed in location and orientation. We can ignore it in our model.
+- The center cubies are fixed in location, but they can be rotated in place. However since their stickers are symmetric and thus their orientation is irrelevant, we can also ignore them in our model.
+- Each edge and corner cubie is uniquely identified by the number and colors of its stickers.
+- Edge cubies can be rotated in 2 ways.
+- Corner cubies can be rotated in 3 ways.
+- Corner cubies can only occupy corner slots.
+- Edge cubies can only occupy edge slots.
 
-We label each movable cubie and each physical slot on the cube by the faces they touch in the solved state, and assign each an integer index:
+A slot is a fixed spatial position in the 3×3×3 grid. While cubies move and rotate when faces are turned, slots remain stationary relative to the cube's coordinate system.
 
-- Edges (0...11):
-  - 0: UF, 1: UB, 2: DB, 3: DF (M-slice)
-  - 4: UL, 5: UR, 6: DR, 7: DL (S-slice)
-  - 8: FL, 9: FR, 10: BR, 11: BL (E-slice)
-- Corners (0...7):
-  - 0: UFL, 1: UFR, 2: UBL, 3: UBR, 4: DFL, 5: DFR, 6: DBL, 7: DBR
+Our model of the cube will therefore only need to track the location and orientation of the 20 movable cubies (8 corner cubies and 12 edge cubies).
 
-Each movable cubie occupies a unique slot of its own type. In addition to its slot, each cubie can sit in one of multiple possible rotational states.
+## The cubie-level representation of the cube
 
-We define an edge cubie's reference sticker as the White or Yellow (U/D-colored) sticker if it has one, and the Green or Blue (L/R-colored) sticker otherwise. In accordance with this definition, we define a edge slot's reference face as the U or D face if it has a U or D face, and the L or R face otherwise.
+To identify cubies, we assign a unique integer index to each movable cubie based on the colors of its stickers:
 
-An edge cubie has orientation 0 if its reference sticker lies on the reference face of the slot it occupies, and orientation 1 otherwise.
+- Edges
+  - 0: white, red
+  - 1: white, orange
+  - 2: yellow, orange
+  - 3: yellow, red
+  - 4: white, blue
+  - 5: white, green
+  - 6: yellow, green
+  - 7: yellow, blue
+  - 8: red, blue
+  - 9: red, green
+  - 10: orange, green
+  - 11: orange, blue
+- Corners
+  - 0: white, red, blue
+  - 1: white, red, green
+  - 2: white, orange, green
+  - 3: white, orange, blue
+  - 4: yellow, red, blue
+  - 5: yellow, red, green
+  - 6: yellow, orange, green
+  - 7: yellow, orange, blue
 
-We define a corner cubie's reference sticker as the White or Yellow (U/D-colored) sticker, and a corner slot's reference face as the U or D face.
+Since corner cubies only occupy corner slots, and edge cubies only occupy edge slots, we can represent the location of the cubies as two separate permutations: one for the edges and one for the corners.
 
-A corner cubie has orientation 0 if its reference sticker lies on the reference face of the slot it occupies, orientation 1 if a counterclockwise twist (looking at the corner from the outside) would put its reference sticker on the reference face, and orientation 2 if a clockwise twist would do so.
+> [!NOTE]
+> In mathematics, a [permutation](https://en.wikipedia.org/wiki/Permutation) is a bijective function of a finite set onto itself. In our case, the finite set is the set of all possible positions of the cubies.
 
-TODO: Is this useful?
-Notice that the edge indexing groups the 12 edges into the three orthogonal middle slices: M-slice (0...3), S-slice (4...7), and E-slice (8...11).
+To identify cubie orientations, we define a reference sticker for each cubie, and a reference face for each slot as follows:
 
-## The Cube's state representation at the cubie level
+- The reference sticker is the white or yellow sticker if it has one, and the green or blue sticker otherwise.
+- The reference face of a slot is the Up or Down face if the slot has a visible Up or Down face, and the Left or Right face otherwise.
 
-With the above definitions, we can represent the state of the cube at the cubie level as a 4-tuple $(\pi_c, o_c, \pi_e, o_e)$ using a slot-indexed convention:
+Now we can define the orientation of a cubie as follows:
 
-- Corner permutation $\pi_c \in S_8$: $\pi_c[i]$ is the index of the corner cubie currently occupying corner slot $i$ ($0 \le i < 8$).
-- Corner orientation $o_c \in \mathbb{Z}_3^8$: $o_c[i] \in \{0, 1, 2\}$ is the orientation of the corner cubie currently occupying corner slot $i$.
-- Edge permutation $\pi_e \in S_{12}$: $\pi_e[i]$ is the index of the edge cubie currently occupying edge slot $i$ ($0 \le i < 12$).
-- Edge orientation $o_e \in \mathbb{Z}_2^{12}$: $o_e[i] \in \{0, 1\}$ is the orientation of the edge cubie currently occupying edge slot $i$.
+- An edge cubie has orientation 0 if its reference sticker lies on the reference face of the slot it occupies, and orientation 1 otherwise.
+- A corner cubie has orientation 0 if its reference sticker lies on the reference face of the slot it occupies, orientation 1 if a counterclockwise rotation of 120° (looking at the corner from the outside) would put its reference sticker on the reference face, and orientation 2 if a clockwise rotation of 120° would do so.
 
-In the solved (identity) state, every cubie occupies its own slot with orientation 0:
+Thus we can represent the orientation of the cubies as two separate arrays: one for the edges and one for the corners.
 
-$$\pi_c[i] = i, \quad o_c[i] = 0, \quad \pi_e[j] = j, \quad o_e[j] = 0$$
+In combination, we can represent the state of the cube at the cubie level as a 4-tuple $(\pi_e, o_e, \pi_c, o_c)$ where:
 
-The solved state of the cube is represented as follows:
-- edge locations: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-- edge orientations: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-- corner locations: [0, 1, 2, 3, 4, 5, 6, 7]
-- corner orientations: [0, 0, 0, 0, 0, 0, 0, 0]
+- $\pi_e$ is the **edge permutation**, where $\pi_e[i]$ is the index of the edge cubie currently occupying edge slot $i$ ($0 \le i < 12$).
+- $o_e$ is the **edge orientation**, where $o_e[i]$ is the orientation of the edge cubie currently occupying edge slot $i$ ($0 \le i < 12$).
+- $\pi_c$ is the **corner permutation**, where $\pi_c[i]$ is the index of the corner cubie currently occupying corner slot $i$ ($0 \le i < 8$).
+- $o_c$ is the **corner orientation**, where $o_c[i]$ is the orientation of the corner cubie currently occupying corner slot $i$ ($0 \le i < 8$).
 
-The effect of a twist on the cube's state can be represented as a permutation of the cubies and a change in their orientations.
-L1 turns the cube from the solved state to the following state:
-- edge locations: [0, 1, 2, 3, 5, 7, 6, 4, 8, 9, 10, 11]
-- edge orientations: [0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0]
-- corner locations: [0, 1, 2, 3, 5, 7, 6, 4]
-- corner orientations: [0, 0, 0, 0, 1, 1, 0, 2]
+> [!NOTE]
+> Mathematically, this 4-tuple is a member of the set $S_{12} \times \mathbb{Z}_2^{12} \times S_8 \times \mathbb{Z}_3^8$, where $S_n$ is the symmetric group of order $n$ and $\mathbb{Z}_m$ is the cyclic group of order $m$.
+
+In the solved state, every cubie occupies its own slot with orientation 0:
+- $\pi_e: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]$
+- $o_e: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]$
+- $\pi_c: [0, 1, 2, 3, 4, 5, 6, 7]$
+- $o_c: [0, 0, 0, 0, 0, 0, 0, 0]$
+
+The effect of a twist can be represented as a function that takes a 4-tuple $(\pi_e, o_e, \pi_c, o_c)$ and returns a new 4-tuple $(\pi'_e, o'_e, \pi'_c, o'_c)$. For example, the effect of L1 on the solved state is:
+- $\pi'_e: [0, 1, 2, 3, 11, 5, 6, 8, 4, 9, 10, 7]$
+- $o'_e: [0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1]$
+- $\pi'_c: [2, 1, 6, 3, 0, 5, 4, 7]$
+- $o'_c: [1, 0, 2, 0, 2, 0, 1, 0]$
 
 ## Reachability
 
@@ -112,47 +132,8 @@ Permutation parity exists because every 90° twist affects corners and edges in 
 # TODO: Not relevant?
 We observe that every twist induces the same permutation parity on both the edge cubies and the corner cubies (odd for 90° and 270° turns, even for 180° turns), making all 18 twists even permutations of the movable cubies as a whole.
 
-## Modeling the Cube at the cubie level
-
-Given our choice of orienting the cube, the core and center cubies are fixed and we don't need to model them.
-
-We model the edge and corner cubies via their location and orientation.
-
 ### The states of the Cube
 
-
-
-### Edge Cubies
-
-Each edge has orientation 0 or 1.
-For edges with a U/D-colored sticker, this is the primary sticker. For edges without a U/D-colored sticker, the L/R-colored sticker is the primary sticker.
-An edge that is part of the U or D face, has orientation 0 if its primary sticker is in the U or D face. Otherwise its orientation is 1.
-An edge that is not part of the U or D face, has orientation 0 if its primary sticker is in the L or R face. Otherwise its orientation is 1.
-
-### Corner Cubies
-
-Each corner cubie:
-
-- occupies one of 8 positions
-- has 3 possible orientations
-
-In the solved state, corners are numbered as follows:
-
-| Index | Position |
-| ----- | -------- |
-| 0     | UFL      |
-| 1     | UFR      |
-| 2     | UBL      |
-| 3     | UBR      |
-| 4     | DFL      |
-| 5     | DFR      |
-| 6     | DBL      |
-| 7     | DBR      |
-
-Each corner has orientation 0 or 1 or 2.
-A corner has orientation 0 if its U/D-colored sticker is in the U or D face.
-A corner has orientation 1 if a counterclockwise twist (looking at the corner) would put its U/D-colored sticker in the U or D face.
-A corner has orientation 2 if a clockwise twist (looking at the corner) would put its U/D-colored sticker in the U or D face.
 
 ## Getting Started
 
